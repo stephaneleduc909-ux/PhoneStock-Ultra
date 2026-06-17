@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' cdn.tailwindcss.com cdn.jsdelivr.net cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' fonts.googleapis.com cdnjs.cloudflare.com; font-src fonts.gstatic.com cdnjs.cloudflare.com; img-src 'self' data: blob:; connect-src 'self';">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PhoneStock Ultra – Gestion professionnelle</title>
     <!-- Google Font Inter -->
@@ -11,15 +12,15 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome 6 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha384-5e2ESR8Ycmos6g3gAKr1Jvwye8sW4U1u/cAKulfVJnkakCcMqhOudbtPnvJ+nbv7" crossorigin="anonymous">
     <!-- QuaggaJS pour scan -->
-    <script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/quagga@0.12.1/dist/quagga.min.js" integrity="sha384-sl2LNalPRD3qrS3TKmINXWwRcQKf9cUlNZGd8pqjlpzwbzgMsFgE+133u4kM32IR" crossorigin="anonymous"></script>
     <!-- PDF.js pour import -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js" integrity="sha384-uLiAv4VcjM5H2Jsqzl8EajEaxPugj1CIzQaCjQ8c5//vC+elhxO5pZfXGxoLQi1W" crossorigin="anonymous"></script>
     <!-- Chart.js pour graphiques -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- bcryptjs pour hash (simulation) -->
-    <script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js" integrity="sha384-qGFE4FIJLgCFuYs3nzg39XpCtvT5AZUhaBdjB3e1+vpKQa03AkyWOyBSFb9OcQ/g" crossorigin="anonymous"></script>
     <style>
         * { font-family: 'Inter', sans-serif; }
         :root {
@@ -265,7 +266,6 @@
                 <input type="password" id="emp-password" placeholder="Mot de passe" class="login-input w-full pl-12 pr-4 py-3 bg-gray-50/80 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent backdrop-blur-sm">
             </div>
             <button id="btn-login-employe" class="btn-shine w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 rounded-xl transition-all transform hover:scale-[1.02] shadow-lg relative overflow-hidden">Se connecter</button>
-            <button id="btn-register-employe" class="btn-shine w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold py-3 rounded-xl transition-all transform hover:scale-[1.02] shadow-lg">Créer un compte</button>
         </div>
         <!-- Patron -->
         <div id="login-patron-form" class="space-y-4 hidden">
@@ -500,11 +500,11 @@
             <h3 class="text-xl font-bold mb-4">Configuration des API</h3>
             <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Paramètres pour connecter votre application à des services externes (WhatsApp, etc.)</p>
             <div class="space-y-4">
-                <div><label class="block text-sm font-medium mb-1">API WhatsApp - Token d'accès</label><input type="text" id="api-whatsapp-token" placeholder="Token d'accès" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div>
+                <div><label class="block text-sm font-medium mb-1">API WhatsApp - Token d'accès</label><input type="password" id="api-whatsapp-token" placeholder="Token d'accès" autocomplete="off" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div>
                 <div><label class="block text-sm font-medium mb-1">Numéro de téléphone (ID)</label><input type="text" id="api-whatsapp-phone" placeholder="Phone number ID" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div>
                 <div><label class="block text-sm font-medium mb-1">Webhook URL</label><input type="url" id="api-webhook-url" placeholder="https://exemple.com/webhook" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div>
-                <div><label class="block text-sm font-medium mb-1">Clé secrète webhook</label><input type="text" id="api-webhook-secret" placeholder="Clé secrète" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div>
-                <div class="border-t pt-4"><h4 class="font-medium mb-2">Autres API</h4><div><label class="block text-sm font-medium mb-1">API de paiement (clé)</label><input type="text" id="api-paiement-key" placeholder="Clé API" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div></div>
+                <div><label class="block text-sm font-medium mb-1">Clé secrète webhook</label><input type="password" id="api-webhook-secret" placeholder="Clé secrète" autocomplete="off" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div>
+                <div class="border-t pt-4"><h4 class="font-medium mb-2">Autres API</h4><div><label class="block text-sm font-medium mb-1">API de paiement (clé)</label><input type="password" id="api-paiement-key" placeholder="Clé API" autocomplete="off" class="w-full px-3 py-2 bg-white/70 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg"></div></div>
             </div>
             <div class="flex justify-end gap-3 mt-6">
                 <button id="btn-annuler-api" class="px-5 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700">Annuler</button>
@@ -726,8 +726,35 @@
     let apiConfig = JSON.parse(localStorage.getItem('apiConfig')) || {
         whatsappToken: '', whatsappPhone: '', webhookUrl: '', webhookSecret: '', paiementKey: ''
     };
-    let patronCode = localStorage.getItem('patronCode') || '1234';
-    let globalAccessCode = localStorage.getItem('globalAccessCode') || '1234';
+    const DEFAULT_PATRON_HASH = dcodeIO.bcrypt.hashSync('PhoneStock2024!', 10);
+    const DEFAULT_GLOBAL_HASH = dcodeIO.bcrypt.hashSync('Access2024!', 10);
+    let patronCodeHash = localStorage.getItem('patronCodeHash') || DEFAULT_PATRON_HASH;
+    let globalAccessCodeHash = localStorage.getItem('globalAccessCodeHash') || DEFAULT_GLOBAL_HASH;
+
+    // Rate limiting state
+    let loginAttempts = { global: 0, patron: 0, employe: 0 };
+    let loginLockUntil = { global: 0, patron: 0, employe: 0 };
+    const MAX_LOGIN_ATTEMPTS = 5;
+    const LOCKOUT_DURATION_MS = 30000;
+    function isLockedOut(form) {
+        if (Date.now() < loginLockUntil[form]) return true;
+        if (loginAttempts[form] >= MAX_LOGIN_ATTEMPTS) {
+            loginLockUntil[form] = Date.now() + LOCKOUT_DURATION_MS;
+            return true;
+        }
+        return false;
+    }
+    function recordFailedAttempt(form) {
+        loginAttempts[form]++;
+        if (loginAttempts[form] >= MAX_LOGIN_ATTEMPTS) {
+            loginLockUntil[form] = Date.now() + LOCKOUT_DURATION_MS;
+        }
+    }
+    function resetAttempts(form) { loginAttempts[form] = 0; loginLockUntil[form] = 0; }
+    function lockoutMessage(form) {
+        const remaining = Math.ceil((loginLockUntil[form] - Date.now()) / 1000);
+        return 'Trop de tentatives. Réessayez dans ' + remaining + 's';
+    }
     let themeColors = JSON.parse(localStorage.getItem('themeColors')) || {
         primary: '#3b82f6',
         secondary: '#10b981',
@@ -805,19 +832,33 @@
         localStorage.setItem('dettes', JSON.stringify(dettes));
         localStorage.setItem('paiements', JSON.stringify(paiements));
         localStorage.setItem('apiConfig', JSON.stringify(apiConfig));
-        localStorage.setItem('patronCode', patronCode);
-        localStorage.setItem('globalAccessCode', globalAccessCode);
+        localStorage.setItem('patronCodeHash', patronCodeHash);
+        localStorage.setItem('globalAccessCodeHash', globalAccessCodeHash);
         localStorage.setItem('themeColors', JSON.stringify(themeColors));
         localStorage.setItem('darkMode', darkMode);
     }
 
-    function hashPassword(pwd) { return btoa(pwd); }
-    function verifyPassword(pwd, hash) { return btoa(pwd) === hash; }
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+    const MIN_PASSWORD_LENGTH = 6;
+    function hashPassword(pwd) { return dcodeIO.bcrypt.hashSync(pwd, 10); }
+    function verifyPassword(pwd, hash) {
+        if (hash && hash.startsWith('$2')) return dcodeIO.bcrypt.compareSync(pwd, hash);
+        if (btoa(pwd) === hash) return true;
+        return false;
+    }
     function showToast(message, type = 'success') {
         const container = document.getElementById('toast-container');
         const toast = document.createElement('div');
         toast.className = `toast px-4 py-3 rounded-xl shadow-lg text-white flex items-center gap-2 ${type === 'success' ? 'bg-gradient-to-r from-green-500 to-emerald-600' : type === 'error' ? 'bg-gradient-to-r from-red-500 to-rose-600' : 'bg-gradient-to-r from-blue-500 to-indigo-600'}`;
-        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-info-circle'}"></i> ${message}`;
+        toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-times-circle' : 'fa-info-circle'}"></i> ${escapeHtml(message)}`;
         container.appendChild(toast);
         setTimeout(() => { toast.remove(); }, 3000);
     }
@@ -862,14 +903,17 @@
     }
 
     document.getElementById('btn-unlock').addEventListener('click', function() {
+        if (isLockedOut('global')) { document.getElementById('unlock-error').textContent = lockoutMessage('global'); return; }
         const code = document.getElementById('global-code').value.trim();
-        if (code === globalAccessCode) {
+        if (dcodeIO.bcrypt.compareSync(code, globalAccessCodeHash)) {
+            resetAttempts('global');
             sessionStorage.setItem('siteUnlocked', 'true');
             document.getElementById('unlock-page').classList.add('hidden');
             document.getElementById('login-page').classList.remove('hidden');
             document.getElementById('global-code').value = '';
             document.getElementById('unlock-error').textContent = '';
         } else {
+            recordFailedAttempt('global');
             document.getElementById('unlock-error').textContent = 'Code incorrect';
         }
     });
@@ -898,25 +942,14 @@
             document.getElementById('login-employe-form').classList.add('hidden');
         });
 
-        document.getElementById('btn-register-employe').addEventListener('click', (e) => {
-            e.preventDefault();
-            const username = document.getElementById('emp-username').value.trim();
-            const password = document.getElementById('emp-password').value.trim();
-            if (!username || !password) { showToast('Veuillez remplir tous les champs', 'error'); return; }
-            if (employes.find(e => e.username === username)) { showToast('Nom d\'utilisateur déjà pris', 'error'); return; }
-            employes.push({ id: generateId(), username, password: hashPassword(password), role: 'employe' });
-            saveData();
-            showToast('Compte créé avec succès !');
-            document.getElementById('emp-username').value = '';
-            document.getElementById('emp-password').value = '';
-        });
-
         document.getElementById('btn-login-employe').addEventListener('click', (e) => {
             e.preventDefault();
+            if (isLockedOut('employe')) { showToast(lockoutMessage('employe'), 'error'); return; }
             const username = document.getElementById('emp-username').value.trim();
             const password = document.getElementById('emp-password').value.trim();
             const emp = employes.find(e => e.username === username && verifyPassword(password, e.password));
-            if (!emp) { showToast('Identifiants incorrects', 'error'); return; }
+            if (!emp) { recordFailedAttempt('employe'); showToast('Identifiants incorrects', 'error'); return; }
+            resetAttempts('employe');
             currentUser = emp;
             showEmployePage();
             showToast('Connexion réussie');
@@ -924,8 +957,10 @@
 
         document.getElementById('btn-login-patron').addEventListener('click', (e) => {
             e.preventDefault();
+            if (isLockedOut('patron')) { showToast(lockoutMessage('patron'), 'error'); return; }
             const code = document.getElementById('patron-code').value.trim();
-            if (code !== patronCode) { showToast('Code incorrect', 'error'); return; }
+            if (!dcodeIO.bcrypt.compareSync(code, patronCodeHash)) { recordFailedAttempt('patron'); showToast('Code incorrect', 'error'); return; }
+            resetAttempts('patron');
             currentUser = { id: 'patron', username: 'Patron', role: 'patron' };
             showPatronPage();
             showToast('Bienvenue patron');
@@ -971,7 +1006,7 @@
         document.getElementById('btn-changer-global-code').addEventListener('click', () => { document.getElementById('modal-changer-global-code').classList.remove('hidden'); });
         document.getElementById('btn-importer-pdf').addEventListener('click', () => { document.getElementById('modal-import-pdf').classList.remove('hidden'); document.getElementById('import-log').innerHTML = ''; document.getElementById('pdf-file').value = ''; });
         document.getElementById('btn-exporter-donnees').addEventListener('click', () => {
-            const data = { produits, ventes, employes, fournisseurs, clients, dettes, paiements, apiConfig, patronCode, globalAccessCode, themeColors, darkMode };
+            const data = { produits, ventes, employes: employes.map(e => ({ id: e.id, username: e.username, role: e.role })), fournisseurs, clients, dettes, paiements, themeColors, darkMode };
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1045,7 +1080,11 @@
                 showToast('Les codes ne correspondent pas', 'error');
                 return;
             }
-            globalAccessCode = nouveau;
+            if (nouveau.length < MIN_PASSWORD_LENGTH) {
+                showToast('Le code doit contenir au moins ' + MIN_PASSWORD_LENGTH + ' caractères', 'error');
+                return;
+            }
+            globalAccessCodeHash = dcodeIO.bcrypt.hashSync(nouveau, 10);
             saveData();
             showToast('Code d\'accès global modifié');
             document.getElementById('modal-changer-global-code').classList.add('hidden');
@@ -1122,7 +1161,8 @@
             const nouveau = document.getElementById('nouveau-code').value;
             const confirmer = document.getElementById('confirmer-code').value;
             if (!nouveau || nouveau !== confirmer) { showToast('Les codes ne correspondent pas', 'error'); return; }
-            patronCode = nouveau;
+            if (nouveau.length < MIN_PASSWORD_LENGTH) { showToast('Le code doit contenir au moins ' + MIN_PASSWORD_LENGTH + ' caractères', 'error'); return; }
+            patronCodeHash = dcodeIO.bcrypt.hashSync(nouveau, 10);
             saveData();
             showToast('Code patron modifié');
             document.getElementById('modal-changer-code').classList.add('hidden');
@@ -1362,20 +1402,20 @@
             const estAlerte = p.seuil && p.quantite <= p.seuil;
             const card = document.createElement('div');
             card.className = `product-card bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden ${estAlerte ? 'produit-alerte' : ''}`;
-            const imgHtml = p.image ? `<img src="${p.image}" alt="${p.nom}" class="h-40 w-full object-cover">` : '<div class="h-40 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center"><i class="fas fa-image text-gray-400 text-4xl"></i></div>';
+            const imgHtml = p.image ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.nom)}" class="h-40 w-full object-cover">` : '<div class="h-40 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center"><i class="fas fa-image text-gray-400 text-4xl"></i></div>';
             const alertBadge = estAlerte ? '<span class="badge-alerte bg-red-600 text-white text-xs px-2 py-1 rounded-full ml-2">⚠️ Stock faible</span>' : '';
             card.innerHTML = `
                 ${imgHtml}
                 <div class="p-5">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-semibold text-xl">${p.nom}</h4>
+                        <h4 class="font-semibold text-xl">${escapeHtml(p.nom)}</h4>
                         ${alertBadge}
                     </div>
-                    <p class="text-gray-600 dark:text-gray-400 text-lg">${p.prix} FCFA</p>
+                    <p class="text-gray-600 dark:text-gray-400 text-lg">${escapeHtml(String(p.prix))} FCFA</p>
                     <div class="flex items-center justify-between mt-3">
-                        <span class="text-sm text-gray-500 dark:text-gray-400">Stock: ${p.quantite} ${p.seuil ? `/ Seuil ${p.seuil}` : ''}</span>
+                        <span class="text-sm text-gray-500 dark:text-gray-400">Stock: ${parseInt(p.quantite)} ${p.seuil ? `/ Seuil ${parseInt(p.seuil)}` : ''}</span>
                     </div>
-                    <button class="btn-vendre w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white py-3 rounded-xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2 shadow-lg" data-id="${p.id}" ${p.quantite <= 0 ? 'disabled' : ''}>
+                    <button class="btn-vendre w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white py-3 rounded-xl transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2 shadow-lg" data-id="${escapeHtml(p.id)}" ${p.quantite <= 0 ? 'disabled' : ''}>
                         <i class="fas fa-shopping-cart"></i> Vendre
                     </button>
                 </div>
@@ -1414,19 +1454,19 @@
             const tr = document.createElement('tr');
             tr.className = estAlerte ? 'produit-alerte' : '';
             tr.innerHTML = `
-                <td class="px-3 py-4 font-medium">${p.nom}</td>
-                <td class="px-3 py-4 text-gray-500">${p.codeBarre || '-'}</td>
-                <td class="px-3 py-4">${p.prix} FCFA</td>
+                <td class="px-3 py-4 font-medium">${escapeHtml(p.nom)}</td>
+                <td class="px-3 py-4 text-gray-500">${escapeHtml(p.codeBarre || '-')}</td>
+                <td class="px-3 py-4">${escapeHtml(String(p.prix))} FCFA</td>
                 <td class="px-3 py-4">
-                    <span class="${estAlerte ? 'text-red-600 font-bold' : ''}">${p.quantite}</span>
-                    ${p.seuil ? `<span class="text-xs text-gray-400 ml-1">/ seuil ${p.seuil}</span>` : ''}
+                    <span class="${estAlerte ? 'text-red-600 font-bold' : ''}">${parseInt(p.quantite)}</span>
+                    ${p.seuil ? `<span class="text-xs text-gray-400 ml-1">/ seuil ${parseInt(p.seuil)}</span>` : ''}
                 </td>
-                <td class="px-3 py-4">${p.seuil ? p.seuil : '-'}</td>
-                <td class="px-3 py-4">${fournisseur ? fournisseur.nom : '-'}</td>
+                <td class="px-3 py-4">${p.seuil ? parseInt(p.seuil) : '-'}</td>
+                <td class="px-3 py-4">${fournisseur ? escapeHtml(fournisseur.nom) : '-'}</td>
                 <td class="px-3 py-4">
                     <div class="flex gap-2">
-                        <button class="btn-modif bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-sm transition-all transform hover:scale-105 shadow-md" data-id="${p.id}"><i class="fas fa-edit mr-1"></i> Modif</button>
-                        <button class="btn-suppr bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-sm transition-all transform hover:scale-105 shadow-md" data-id="${p.id}"><i class="fas fa-trash mr-1"></i> Suppr</button>
+                        <button class="btn-modif bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-sm transition-all transform hover:scale-105 shadow-md" data-id="${escapeHtml(p.id)}"><i class="fas fa-edit mr-1"></i> Modif</button>
+                        <button class="btn-suppr bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-sm transition-all transform hover:scale-105 shadow-md" data-id="${escapeHtml(p.id)}"><i class="fas fa-trash mr-1"></i> Suppr</button>
                     </div>
                 </td>
             `;
@@ -1480,7 +1520,7 @@
         const selectFournisseur = document.getElementById('produit-fournisseur');
         if (selectFournisseur) {
             selectFournisseur.innerHTML = '<option value="">Aucun</option>';
-            fournisseurs.forEach(f => { selectFournisseur.innerHTML += `<option value="${f.id}">${f.nom}</option>`; });
+            fournisseurs.forEach(f => { selectFournisseur.innerHTML += `<option value="${escapeHtml(f.id)}">${escapeHtml(f.nom)}</option>`; });
         }
     }
 
@@ -1490,7 +1530,7 @@
         const filtered = produits.filter(p => p.nom.toLowerCase().includes(searchTerm.toLowerCase()));
         select.innerHTML = '';
         filtered.forEach(p => {
-            select.innerHTML += `<option value="${p.id}">${p.nom} (stock: ${p.quantite})</option>`;
+            select.innerHTML += `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nom)} (stock: ${parseInt(p.quantite)})</option>`;
         });
     }
 
@@ -1546,8 +1586,8 @@
     let produitEnVente = null;
     function ouvrirModalVente(produit) {
         produitEnVente = produit;
-        document.getElementById('modal-vente-titre').textContent = `Vendre ${produit.nom}`;
-        document.getElementById('modal-vente-detail').textContent = `Prix unitaire: ${produit.prix} FCFA | Stock: ${produit.quantite}`;
+        document.getElementById('modal-vente-titre').textContent = 'Vendre ' + produit.nom;
+        document.getElementById('modal-vente-detail').textContent = 'Prix unitaire: ' + produit.prix + ' FCFA | Stock: ' + produit.quantite;
         document.getElementById('vente-quantite').max = produit.quantite;
         document.getElementById('vente-quantite').value = 1;
         modalVente.classList.remove('hidden');
@@ -1556,7 +1596,7 @@
     function remplirFiltreEmployes() {
         const select = document.getElementById('filtre-employe');
         select.innerHTML = '<option value="">Tous employés</option>';
-        employes.forEach(e => { select.innerHTML += `<option value="${e.id}">${e.username}</option>`; });
+        employes.forEach(e => { select.innerHTML += `<option value="${escapeHtml(e.id)}">${escapeHtml(e.username)}</option>`; });
     }
 
     function afficherVentes() {
@@ -1570,7 +1610,7 @@
         let total = 0;
         filtered.forEach(v => {
             total += v.prixUnitaire * v.quantite;
-            tbody.innerHTML += `<tr class="border-b dark:border-gray-700"><td class="p-2">${new Date(v.date).toLocaleDateString()}</td><td class="p-2">${v.produitNom}</td><td class="p-2">${v.quantite}</td><td class="p-2">${(v.prixUnitaire * v.quantite).toFixed(0)} FCFA</td><td class="p-2">${v.employeNom}</td></tr>`;
+            tbody.innerHTML += `<tr class="border-b dark:border-gray-700"><td class="p-2">${escapeHtml(new Date(v.date).toLocaleDateString())}</td><td class="p-2">${escapeHtml(v.produitNom)}</td><td class="p-2">${parseInt(v.quantite)}</td><td class="p-2">${(v.prixUnitaire * v.quantite).toFixed(0)} FCFA</td><td class="p-2">${escapeHtml(v.employeNom)}</td></tr>`;
         });
         document.getElementById('total-ventes').textContent = `Total : ${total.toFixed(0)} FCFA`;
     }
@@ -1581,7 +1621,7 @@
         employes.forEach(e => {
             const li = document.createElement('li');
             li.className = 'py-2 flex justify-between items-center';
-            li.innerHTML = `${e.username} <button class="btn-suppr-employe bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-id="${e.id}"><i class="fas fa-trash"></i></button>`;
+            li.innerHTML = `${escapeHtml(e.username)} <button class="btn-suppr-employe bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-id="${escapeHtml(e.id)}"><i class="fas fa-trash"></i></button>`;
             liste.appendChild(li);
         });
         document.querySelectorAll('.btn-suppr-employe').forEach(btn => {
@@ -1603,6 +1643,7 @@
         const username = document.getElementById('new-employe-username').value.trim();
         const password = document.getElementById('new-employe-password').value.trim();
         if (!username || !password) { showToast('Champs requis', 'error'); return; }
+        if (password.length < MIN_PASSWORD_LENGTH) { showToast('Mot de passe : ' + MIN_PASSWORD_LENGTH + ' caractères minimum', 'error'); return; }
         if (employes.find(e => e.username === username)) { showToast('Nom déjà pris', 'error'); return; }
         employes.push({ id: generateId(), username, password: hashPassword(password), role: 'employe' });
         saveData();
@@ -1618,7 +1659,7 @@
         fournisseurs.forEach(f => {
             const li = document.createElement('li');
             li.className = 'py-2 flex justify-between items-center';
-            li.innerHTML = `${f.nom} (${f.contact}) <button class="btn-suppr-fournisseur bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-id="${f.id}"><i class="fas fa-trash"></i></button>`;
+            li.innerHTML = `${escapeHtml(f.nom)} (${escapeHtml(f.contact)}) <button class="btn-suppr-fournisseur bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-id="${escapeHtml(f.id)}"><i class="fas fa-trash"></i></button>`;
             liste.appendChild(li);
         });
         document.querySelectorAll('.btn-suppr-fournisseur').forEach(btn => {
@@ -1662,13 +1703,13 @@
     function remplirFiltresDettes() {
         const selectClient = document.getElementById('filtre-dette-client');
         selectClient.innerHTML = '<option value="">Tous les clients</option>';
-        clients.forEach(c => { selectClient.innerHTML += `<option value="${c.id}">${c.nom}</option>`; });
+        clients.forEach(c => { selectClient.innerHTML += `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nom)}</option>`; });
     }
 
     function remplirSelectClients() {
         const selectClient = document.getElementById('dette-client');
         selectClient.innerHTML = '<option value="">Choisir un client</option>';
-        clients.forEach(c => { selectClient.innerHTML += `<option value="${c.id}">${c.nom}</option>`; });
+        clients.forEach(c => { selectClient.innerHTML += `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nom)}</option>`; });
     }
 
     function afficherDettes() {
@@ -1703,16 +1744,16 @@
             const tr = document.createElement('tr');
             tr.className = 'border-b dark:border-gray-700';
             tr.innerHTML = `
-                <td class="p-2">${client ? client.nom : '?'}</td>
-                <td class="p-2">${d.description || '-'}</td>
-                <td class="p-2">${d.montantTotal} FCFA</td>
-                <td class="p-2">${totalPaye} FCFA</td>
-                <td class="p-2">${reste} FCFA</td>
-                <td class="p-2">${d.dateEcheance || '-'} ${estEnRetard ? '<span class="badge-retard ml-1">Retard</span>' : ''}</td>
-                <td class="p-2"><span class="${statutClass}">${statutText}</span></td>
+                <td class="p-2">${client ? escapeHtml(client.nom) : '?'}</td>
+                <td class="p-2">${escapeHtml(d.description || '-')}</td>
+                <td class="p-2">${parseFloat(d.montantTotal)} FCFA</td>
+                <td class="p-2">${parseFloat(totalPaye)} FCFA</td>
+                <td class="p-2">${parseFloat(reste)} FCFA</td>
+                <td class="p-2">${escapeHtml(d.dateEcheance || '-')} ${estEnRetard ? '<span class="badge-retard ml-1">Retard</span>' : ''}</td>
+                <td class="p-2"><span class="${statutClass}">${escapeHtml(statutText)}</span></td>
                 <td class="p-2">
-                    <button class="btn-voir-dette bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs" data-id="${d.id}">Voir</button>
-                    <button class="btn-suppr-dette bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs" data-id="${d.id}">Supprimer</button>
+                    <button class="btn-voir-dette bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs" data-id="${escapeHtml(d.id)}">Voir</button>
+                    <button class="btn-suppr-dette bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs" data-id="${escapeHtml(d.id)}">Supprimer</button>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -1773,7 +1814,7 @@
         ul.innerHTML = '';
         if (paiementsDette.length === 0) { ul.innerHTML = '<li class="text-gray-500">Aucun paiement</li>'; }
         else {
-            paiementsDette.forEach(p => { ul.innerHTML += `<li class="flex justify-between text-sm py-1"><span>${p.date} : ${p.montant} FCFA</span></li>`; });
+            paiementsDette.forEach(p => { ul.innerHTML += `<li class="flex justify-between text-sm py-1"><span>${escapeHtml(p.date)} : ${parseFloat(p.montant)} FCFA</span></li>`; });
         }
         document.getElementById('modal-dette-detail').classList.remove('hidden');
     }
@@ -1781,7 +1822,7 @@
     function ouvrirEditDette(dette) {
         const select = document.getElementById('dette-edit-client');
         select.innerHTML = '';
-        clients.forEach(c => { select.innerHTML += `<option value="${c.id}" ${c.id === dette.clientId ? 'selected' : ''}>${c.nom}</option>`; });
+        clients.forEach(c => { select.innerHTML += `<option value="${escapeHtml(c.id)}" ${c.id === dette.clientId ? 'selected' : ''}>${escapeHtml(c.nom)}</option>`; });
         document.getElementById('dette-edit-id').value = dette.id;
         document.getElementById('dette-edit-description').value = dette.description || '';
         document.getElementById('dette-edit-montant').value = dette.montantTotal;
