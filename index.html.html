@@ -176,34 +176,16 @@
         .search-bar:focus {
             box-shadow: 0 0 0 3px rgba(59,130,246,0.3);
         }
-        .badge-impaye {
-            background-color: #ef4444;
+        .badge-status {
             color: white;
             padding: 2px 8px;
             border-radius: 9999px;
             font-size: 0.75rem;
         }
-        .badge-partiel {
-            background-color: #f59e0b;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-        }
-        .badge-paye {
-            background-color: #10b981;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-        }
-        .badge-retard {
-            background-color: #6b7280;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-        }
+        .badge-impaye { background-color: #ef4444; }
+        .badge-partiel { background-color: #f59e0b; }
+        .badge-paye { background-color: #10b981; }
+        .badge-retard { background-color: #6b7280; }
         .product-card {
             transition: transform 0.2s, box-shadow 0.2s;
             cursor: pointer;
@@ -822,6 +804,63 @@
         setTimeout(() => { toast.remove(); }, 3000);
     }
 
+    // ==================== SHARED UTILITIES ====================
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function getDettePaymentInfo(dette) {
+        const totalPaye = paiements.filter(p => p.detteId === dette.id).reduce((s, p) => s + p.montant, 0);
+        const reste = dette.montantTotal - totalPaye;
+        let statut, statutClass;
+        if (reste <= 0) { statut = 'Payé'; statutClass = 'badge-paye'; }
+        else if (totalPaye > 0) { statut = 'Partiel'; statutClass = 'badge-partiel'; }
+        else { statut = 'Impayé'; statutClass = 'badge-impaye'; }
+        const aujourdhui = new Date().toISOString().split('T')[0];
+        const estEnRetard = dette.dateEcheance && dette.dateEcheance < aujourdhui && reste > 0;
+        return { totalPaye, reste, statut, statutClass, estEnRetard };
+    }
+
+    function populateSelect(selectEl, items, defaultLabel, labelFn) {
+        selectEl.innerHTML = `<option value="">${defaultLabel}</option>`;
+        items.forEach(item => { selectEl.innerHTML += `<option value="${item.id}">${labelFn(item)}</option>`; });
+    }
+
+    function refreshPatronView() {
+        saveData();
+        renderProduitsPatron();
+        verifierAlertes();
+        updatePatronStats();
+    }
+
+    function handleCodeChange(newInputId, confirmInputId, onSave, successMsg, modalId) {
+        const nouveau = document.getElementById(newInputId).value;
+        const confirmer = document.getElementById(confirmInputId).value;
+        if (!nouveau || nouveau !== confirmer) { showToast('Les codes ne correspondent pas', 'error'); return; }
+        onSave(nouveau);
+        saveData();
+        showToast(successMsg);
+        closeModal(modalId);
+        document.getElementById(newInputId).value = '';
+        document.getElementById(confirmInputId).value = '';
+    }
+
+    function renderEntityList(listId, items, renderItem, onDelete) {
+        const liste = document.getElementById(listId);
+        liste.innerHTML = '';
+        items.forEach(item => {
+            const li = document.createElement('li');
+            li.className = 'py-2 flex justify-between items-center';
+            li.innerHTML = renderItem(item);
+            liste.appendChild(li);
+        });
+        liste.querySelectorAll('[data-delete-id]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onDelete(e.currentTarget.dataset.deleteId);
+            });
+        });
+    }
+
     function updatePatronStats() {
         document.getElementById('stat-produits').textContent = produits.length;
         const today = new Date().toDateString();
@@ -831,11 +870,8 @@
         document.getElementById('stat-critique').textContent = critique;
         document.getElementById('stat-employes').textContent = employes.length;
         document.getElementById('stat-fournisseurs').textContent = fournisseurs.length;
-        const totalImpayes = dettes.reduce((acc, d) => {
-            const totalPaye = paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            return acc + (d.montantTotal - totalPaye);
-        }, 0);
-        document.getElementById('stat-impayes').textContent = totalImpayes.toFixed(0) + ' FCFA';
+        const totalImpayes = dettes.reduce((acc, d) => acc + getDettePaymentInfo(d).reste, 0);
+        document.getElementById('stat-impayes').textContent = Math.max(0, totalImpayes).toFixed(0) + ' FCFA';
     }
 
     function verifierAlertes() {
@@ -853,11 +889,11 @@
     // ==================== GESTION DU VERROUILLAGE GLOBAL ====================
     function checkUnlock() {
         if (sessionStorage.getItem('siteUnlocked') === 'true') {
-            document.getElementById('unlock-page').classList.add('hidden');
-            document.getElementById('login-page').classList.remove('hidden');
+            closeModal('unlock-page');
+            openModal('login-page');
         } else {
-            document.getElementById('unlock-page').classList.remove('hidden');
-            document.getElementById('login-page').classList.add('hidden');
+            openModal('unlock-page');
+            closeModal('login-page');
         }
     }
 
@@ -865,8 +901,8 @@
         const code = document.getElementById('global-code').value.trim();
         if (code === globalAccessCode) {
             sessionStorage.setItem('siteUnlocked', 'true');
-            document.getElementById('unlock-page').classList.add('hidden');
-            document.getElementById('login-page').classList.remove('hidden');
+            closeModal('unlock-page');
+            openModal('login-page');
             document.getElementById('global-code').value = '';
             document.getElementById('unlock-error').textContent = '';
         } else {
@@ -938,9 +974,9 @@
 
         function logout() {
             currentUser = null;
-            document.getElementById('employe-page').classList.add('hidden');
-            document.getElementById('patron-page').classList.add('hidden');
-            document.getElementById('login-page').classList.remove('hidden');
+            closeModal('employe-page');
+            closeModal('patron-page');
+            openModal('login-page');
         }
         document.getElementById('btn-logout').addEventListener('click', logout);
         document.getElementById('btn-logout2').addEventListener('click', logout);
@@ -948,28 +984,27 @@
         // Boutons du patron
         document.getElementById('btn-ajout-produit').addEventListener('click', () => ouvrirModalProduit(null));
         document.getElementById('btn-voir-ventes').addEventListener('click', () => {
-            const modal = document.getElementById('modal-ventes');
             remplirFiltreEmployes();
             afficherVentes();
-            modal.classList.remove('hidden');
+            openModal('modal-ventes');
         });
-        document.getElementById('btn-gerer-employes').addEventListener('click', () => { afficherListeEmployes(); document.getElementById('modal-employes').classList.remove('hidden'); });
-        document.getElementById('btn-gerer-fournisseurs').addEventListener('click', () => { afficherListeFournisseurs(); document.getElementById('modal-fournisseurs').classList.remove('hidden'); });
+        document.getElementById('btn-gerer-employes').addEventListener('click', () => { afficherListeEmployes(); openModal('modal-employes'); });
+        document.getElementById('btn-gerer-fournisseurs').addEventListener('click', () => { afficherListeFournisseurs(); openModal('modal-fournisseurs'); });
 
         // Réapprovisionnement avec recherche
         document.getElementById('btn-reapprovisionnement').addEventListener('click', () => {
             document.getElementById('reappro-search').value = '';
             updateReapproSelect('');
-            document.getElementById('modal-reappro').classList.remove('hidden');
+            openModal('modal-reappro');
         });
 
         document.getElementById('reappro-search').addEventListener('input', function(e) {
             updateReapproSelect(e.target.value);
         });
 
-        document.getElementById('btn-changer-code').addEventListener('click', () => { document.getElementById('modal-changer-code').classList.remove('hidden'); });
-        document.getElementById('btn-changer-global-code').addEventListener('click', () => { document.getElementById('modal-changer-global-code').classList.remove('hidden'); });
-        document.getElementById('btn-importer-pdf').addEventListener('click', () => { document.getElementById('modal-import-pdf').classList.remove('hidden'); document.getElementById('import-log').innerHTML = ''; document.getElementById('pdf-file').value = ''; });
+        document.getElementById('btn-changer-code').addEventListener('click', () => { openModal('modal-changer-code'); });
+        document.getElementById('btn-changer-global-code').addEventListener('click', () => { openModal('modal-changer-global-code'); });
+        document.getElementById('btn-importer-pdf').addEventListener('click', () => { openModal('modal-import-pdf'); document.getElementById('import-log').innerHTML = ''; document.getElementById('pdf-file').value = ''; });
         document.getElementById('btn-exporter-donnees').addEventListener('click', () => {
             const data = { produits, ventes, employes, fournisseurs, clients, dettes, paiements, apiConfig, patronCode, globalAccessCode, themeColors, darkMode };
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -987,10 +1022,10 @@
             document.getElementById('dette-produit-description').value = '';
             document.getElementById('dette-montant').value = '';
             document.getElementById('dette-echeance').value = '';
-            document.getElementById('modal-dettes').classList.remove('hidden');
+            openModal('modal-dettes');
         });
 
-        document.getElementById('btn-config-api').addEventListener('click', () => { chargerConfigApi(); document.getElementById('modal-config-api').classList.remove('hidden'); });
+        document.getElementById('btn-config-api').addEventListener('click', () => { chargerConfigApi(); openModal('modal-config-api'); });
 
         // Thème personnalisé
         document.getElementById('btn-personnaliser').addEventListener('click', () => {
@@ -998,11 +1033,11 @@
             document.getElementById('color-secondary').value = themeColors.secondary;
             document.getElementById('color-accent').value = themeColors.accent;
             document.getElementById('color-danger').value = themeColors.danger;
-            document.getElementById('modal-personnaliser').classList.remove('hidden');
+            openModal('modal-personnaliser');
         });
 
         document.getElementById('btn-annuler-personnaliser').addEventListener('click', () => {
-            document.getElementById('modal-personnaliser').classList.add('hidden');
+            closeModal('modal-personnaliser');
         });
 
         document.getElementById('btn-sauvegarder-personnaliser').addEventListener('click', () => {
@@ -1014,7 +1049,7 @@
             };
             applyTheme(themeColors);
             saveData();
-            document.getElementById('modal-personnaliser').classList.add('hidden');
+            closeModal('modal-personnaliser');
             showToast('Thème sauvegardé');
         });
 
@@ -1025,54 +1060,46 @@
             saveData();
         });
 
-        // Fermeture des modals
-        document.getElementById('btn-annuler-modal').addEventListener('click', () => document.getElementById('modal-produit').classList.add('hidden'));
-        document.getElementById('btn-fermer-scanner').addEventListener('click', () => { if (scannerActive) Quagga.stop(); scannerActive = false; document.getElementById('modal-scanner').classList.add('hidden'); });
-        document.getElementById('btn-fermer-ventes').addEventListener('click', () => document.getElementById('modal-ventes').classList.add('hidden'));
-        document.getElementById('btn-fermer-employes').addEventListener('click', () => document.getElementById('modal-employes').classList.add('hidden'));
-        document.getElementById('btn-fermer-fournisseurs').addEventListener('click', () => document.getElementById('modal-fournisseurs').classList.add('hidden'));
-        document.getElementById('btn-annuler-reappro').addEventListener('click', () => document.getElementById('modal-reappro').classList.add('hidden'));
-        document.getElementById('btn-annuler-code').addEventListener('click', () => document.getElementById('modal-changer-code').classList.add('hidden'));
-        document.getElementById('btn-annuler-import').addEventListener('click', () => document.getElementById('modal-import-pdf').classList.add('hidden'));
-        document.getElementById('btn-annuler-api').addEventListener('click', () => document.getElementById('modal-config-api').classList.add('hidden'));
-        document.getElementById('btn-annuler-global-code').addEventListener('click', () => document.getElementById('modal-changer-global-code').classList.add('hidden'));
+        // Fermeture des modals (using shared closeModal utility)
+        const modalCloseBindings = [
+            ['btn-annuler-modal', 'modal-produit'],
+            ['btn-fermer-ventes', 'modal-ventes'],
+            ['btn-fermer-employes', 'modal-employes'],
+            ['btn-fermer-fournisseurs', 'modal-fournisseurs'],
+            ['btn-annuler-reappro', 'modal-reappro'],
+            ['btn-annuler-code', 'modal-changer-code'],
+            ['btn-annuler-import', 'modal-import-pdf'],
+            ['btn-annuler-api', 'modal-config-api'],
+            ['btn-annuler-global-code', 'modal-changer-global-code'],
+        ];
+        modalCloseBindings.forEach(([btnId, modalId]) => {
+            document.getElementById(btnId).addEventListener('click', () => closeModal(modalId));
+        });
+        document.getElementById('btn-fermer-scanner').addEventListener('click', () => { if (scannerActive) Quagga.stop(); scannerActive = false; closeModal('modal-scanner'); });
 
-        // Sauvegarde code global
+        // Sauvegarde code global (using shared handleCodeChange utility)
         document.getElementById('btn-sauvegarder-global-code').addEventListener('click', () => {
-            const nouveau = document.getElementById('nouveau-global-code').value;
-            const confirmer = document.getElementById('confirmer-global-code').value;
-            if (!nouveau || nouveau !== confirmer) {
-                showToast('Les codes ne correspondent pas', 'error');
-                return;
-            }
-            globalAccessCode = nouveau;
-            saveData();
-            showToast('Code d\'accès global modifié');
-            document.getElementById('modal-changer-global-code').classList.add('hidden');
-            document.getElementById('nouveau-global-code').value = '';
-            document.getElementById('confirmer-global-code').value = '';
+            handleCodeChange('nouveau-global-code', 'confirmer-global-code',
+                (val) => { globalAccessCode = val; },
+                'Code d\'accès global modifié', 'modal-changer-global-code');
         });
 
         // Événements scan
         document.getElementById('btn-scan').addEventListener('click', () => {
-            document.getElementById('modal-scanner').classList.remove('hidden');
+            openModal('modal-scanner');
             startScanner((code) => {
                 const produit = produits.find(p => p.codeBarre === code);
-                if (produit) {
-                    document.getElementById('modal-scanner').classList.add('hidden');
-                    ouvrirModalVente(produit);
-                } else {
-                    showToast('Produit non trouvé', 'error');
-                    document.getElementById('modal-scanner').classList.add('hidden');
-                }
+                closeModal('modal-scanner');
+                if (produit) { ouvrirModalVente(produit); }
+                else { showToast('Produit non trouvé', 'error'); }
             });
         });
 
         document.getElementById('btn-scan-modal').addEventListener('click', () => {
-            document.getElementById('modal-scanner').classList.remove('hidden');
+            openModal('modal-scanner');
             startScanner((code) => {
                 document.getElementById('produit-codebarre').value = code;
-                document.getElementById('modal-scanner').classList.add('hidden');
+                closeModal('modal-scanner');
             });
         });
 
@@ -1108,26 +1135,17 @@
             const produit = produits.find(p => p.id === produitId);
             if (produit) {
                 produit.quantite += quantite;
-                saveData();
-                renderProduitsPatron();
-                verifierAlertes();
-                updatePatronStats();
+                refreshPatronView();
                 showToast(`Stock de ${produit.nom} augmenté de ${quantite}`);
-                document.getElementById('modal-reappro').classList.add('hidden');
+                closeModal('modal-reappro');
                 document.getElementById('reappro-quantite').value = '';
             }
         });
 
         document.getElementById('btn-sauvegarder-code').addEventListener('click', () => {
-            const nouveau = document.getElementById('nouveau-code').value;
-            const confirmer = document.getElementById('confirmer-code').value;
-            if (!nouveau || nouveau !== confirmer) { showToast('Les codes ne correspondent pas', 'error'); return; }
-            patronCode = nouveau;
-            saveData();
-            showToast('Code patron modifié');
-            document.getElementById('modal-changer-code').classList.add('hidden');
-            document.getElementById('nouveau-code').value = '';
-            document.getElementById('confirmer-code').value = '';
+            handleCodeChange('nouveau-code', 'confirmer-code',
+                (val) => { patronCode = val; },
+                'Code patron modifié', 'modal-changer-code');
         });
 
         document.getElementById('btn-importer-fichier').addEventListener('click', async () => {
@@ -1163,10 +1181,7 @@
                     produits.push({ id: generateId(), nom, codeBarre, prix, quantite, seuil, fournisseurId: null, image: null });
                     success++;
                 });
-                saveData();
-                renderProduitsPatron();
-                verifierAlertes();
-                updatePatronStats();
+                refreshPatronView();
                 document.getElementById('import-log').innerHTML = `<p class="text-green-600">Importé: ${success} produits, ${errors} erreurs.</p>`;
                 showToast(`${success} produits importés`);
             } catch (e) { console.error(e); document.getElementById('import-log').innerHTML = '<p class="text-red-600">Erreur de lecture.</p>'; }
@@ -1182,12 +1197,12 @@
             };
             saveData();
             showToast('Configuration API enregistrée');
-            document.getElementById('modal-config-api').classList.add('hidden');
+            closeModal('modal-config-api');
         });
 
         // Événements dettes
         document.getElementById('btn-fermer-dettes').addEventListener('click', () => {
-            document.getElementById('modal-dettes').classList.add('hidden');
+            closeModal('modal-dettes');
         });
 
         document.getElementById('btn-add-dette').addEventListener('click', () => {
@@ -1239,7 +1254,7 @@
         document.getElementById('filtre-dette-statut').addEventListener('change', afficherDettes);
         document.getElementById('filtre-dette-date').addEventListener('change', afficherDettes);
 
-        document.getElementById('btn-dette-detail-fermer').addEventListener('click', () => { document.getElementById('modal-dette-detail').classList.add('hidden'); });
+        document.getElementById('btn-dette-detail-fermer').addEventListener('click', () => { closeModal('modal-dette-detail'); });
         document.getElementById('btn-dette-detail-modifier').addEventListener('click', () => {
             const detteId = document.getElementById('dette-detail-id').value;
             const dette = dettes.find(d => d.id === detteId);
@@ -1251,7 +1266,7 @@
                 dettes = dettes.filter(d => d.id !== detteId);
                 paiements = paiements.filter(p => p.detteId !== detteId);
                 saveData();
-                document.getElementById('modal-dette-detail').classList.add('hidden');
+                closeModal('modal-dette-detail');
                 afficherDettes();
                 updatePatronStats();
                 showToast('Dette supprimée');
@@ -1273,7 +1288,7 @@
             showToast('Paiement ajouté');
         });
 
-        document.getElementById('btn-dette-edit-annuler').addEventListener('click', () => { document.getElementById('modal-dette-edit').classList.add('hidden'); });
+        document.getElementById('btn-dette-edit-annuler').addEventListener('click', () => { closeModal('modal-dette-edit'); });
         document.getElementById('btn-dette-edit-sauvegarder').addEventListener('click', () => {
             const id = document.getElementById('dette-edit-id').value;
             const dette = dettes.find(d => d.id === id);
@@ -1288,7 +1303,7 @@
             dette.montantTotal = montantTotal;
             dette.dateEcheance = dateEcheance;
             saveData();
-            document.getElementById('modal-dette-edit').classList.add('hidden');
+            closeModal('modal-dette-edit');
             afficherDettes();
             updatePatronStats();
             showToast('Dette modifiée');
@@ -1296,7 +1311,7 @@
 
         // Événements vente
         document.getElementById('btn-annuler-vente').addEventListener('click', () => {
-            document.getElementById('modal-vente-quantite').classList.add('hidden');
+            closeModal('modal-vente-quantite');
             produitEnVente = null;
         });
         document.getElementById('btn-confirmer-vente').addEventListener('click', () => {
@@ -1319,7 +1334,7 @@
             ventes.push(vente);
             produitEnVente.quantite -= quantite;
             saveData();
-            document.getElementById('modal-vente-quantite').classList.add('hidden');
+            closeModal('modal-vente-quantite');
             if (currentUser.role === 'employe') {
                 renderProduitsEmploye();
             } else {
@@ -1335,15 +1350,15 @@
 
     // ==================== FONCTIONS ====================
     function showEmployePage() {
-        document.getElementById('login-page').classList.add('hidden');
-        document.getElementById('employe-page').classList.remove('hidden');
+        closeModal('login-page');
+        openModal('employe-page');
         document.getElementById('emp-name').textContent = currentUser.username;
         renderProduitsEmploye();
     }
 
     function showPatronPage() {
-        document.getElementById('login-page').classList.add('hidden');
-        document.getElementById('patron-page').classList.remove('hidden');
+        closeModal('login-page');
+        openModal('patron-page');
         renderProduitsPatron();
         verifierAlertes();
         updatePatronStats();
@@ -1446,10 +1461,7 @@
                 if (confirm('Supprimer ce produit ?')) {
                     const id = e.currentTarget.dataset.id;
                     produits = produits.filter(p => p.id !== id);
-                    saveData();
-                    renderProduitsPatron();
-                    verifierAlertes();
-                    updatePatronStats();
+                    refreshPatronView();
                     showToast('Produit supprimé');
                 }
             });
@@ -1479,8 +1491,7 @@
     function updateFournisseurSelects() {
         const selectFournisseur = document.getElementById('produit-fournisseur');
         if (selectFournisseur) {
-            selectFournisseur.innerHTML = '<option value="">Aucun</option>';
-            fournisseurs.forEach(f => { selectFournisseur.innerHTML += `<option value="${f.id}">${f.nom}</option>`; });
+            populateSelect(selectFournisseur, fournisseurs, 'Aucun', f => f.nom);
         }
     }
 
@@ -1494,7 +1505,6 @@
         });
     }
 
-    const modalProduit = document.getElementById('modal-produit');
     function ouvrirModalProduit(produit) {
         document.getElementById('modal-title').textContent = produit ? 'Modifier produit' : 'Ajouter produit';
         document.getElementById('produit-id').value = produit ? produit.id : '';
@@ -1507,7 +1517,7 @@
         if (produit && produit.fournisseurId) { document.getElementById('produit-fournisseur').value = produit.fournisseurId; }
         const preview = document.getElementById('image-preview');
         if (produit && produit.image) { preview.src = produit.image; preview.classList.remove('hidden'); } else preview.classList.add('hidden');
-        modalProduit.classList.remove('hidden');
+        openModal('modal-produit');
     }
 
     function sauvegarderProduit(id, nom, codeBarre, prix, quantite, seuil, fournisseurId, image) {
@@ -1515,11 +1525,8 @@
             const index = produits.findIndex(p => p.id === id);
             if (index !== -1) { produits[index] = { ...produits[index], nom, codeBarre, prix, quantite, seuil, fournisseurId, image }; }
         } else { produits.push({ id: generateId(), nom, codeBarre, prix, quantite, seuil, fournisseurId, image }); }
-        saveData();
-        modalProduit.classList.add('hidden');
-        renderProduitsPatron();
-        verifierAlertes();
-        updatePatronStats();
+        closeModal('modal-produit');
+        refreshPatronView();
         updateFournisseurSelects();
         showToast('Produit enregistré');
     }
@@ -1542,7 +1549,6 @@
         Quagga.onDetected(onDetected);
     }
 
-    const modalVente = document.getElementById('modal-vente-quantite');
     let produitEnVente = null;
     function ouvrirModalVente(produit) {
         produitEnVente = produit;
@@ -1550,13 +1556,11 @@
         document.getElementById('modal-vente-detail').textContent = `Prix unitaire: ${produit.prix} FCFA | Stock: ${produit.quantite}`;
         document.getElementById('vente-quantite').max = produit.quantite;
         document.getElementById('vente-quantite').value = 1;
-        modalVente.classList.remove('hidden');
+        openModal('modal-vente-quantite');
     }
 
     function remplirFiltreEmployes() {
-        const select = document.getElementById('filtre-employe');
-        select.innerHTML = '<option value="">Tous employés</option>';
-        employes.forEach(e => { select.innerHTML += `<option value="${e.id}">${e.username}</option>`; });
+        populateSelect(document.getElementById('filtre-employe'), employes, 'Tous employés', e => e.username);
     }
 
     function afficherVentes() {
@@ -1576,18 +1580,9 @@
     }
 
     function afficherListeEmployes() {
-        const liste = document.getElementById('liste-employes');
-        liste.innerHTML = '';
-        employes.forEach(e => {
-            const li = document.createElement('li');
-            li.className = 'py-2 flex justify-between items-center';
-            li.innerHTML = `${e.username} <button class="btn-suppr-employe bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-id="${e.id}"><i class="fas fa-trash"></i></button>`;
-            liste.appendChild(li);
-        });
-        document.querySelectorAll('.btn-suppr-employe').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const id = e.currentTarget.dataset.id;
+        renderEntityList('liste-employes', employes,
+            (e) => `${e.username} <button class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-delete-id="${e.id}"><i class="fas fa-trash"></i></button>`,
+            (id) => {
                 if (confirm('Supprimer cet employé ?')) {
                     employes = employes.filter(emp => emp.id !== id);
                     saveData();
@@ -1595,8 +1590,8 @@
                     updatePatronStats();
                     showToast('Employé supprimé');
                 }
-            });
-        });
+            }
+        );
     }
 
     document.getElementById('btn-add-employe').addEventListener('click', () => {
@@ -1613,18 +1608,9 @@
     });
 
     function afficherListeFournisseurs() {
-        const liste = document.getElementById('liste-fournisseurs');
-        liste.innerHTML = '';
-        fournisseurs.forEach(f => {
-            const li = document.createElement('li');
-            li.className = 'py-2 flex justify-between items-center';
-            li.innerHTML = `${f.nom} (${f.contact}) <button class="btn-suppr-fournisseur bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-id="${f.id}"><i class="fas fa-trash"></i></button>`;
-            liste.appendChild(li);
-        });
-        document.querySelectorAll('.btn-suppr-fournisseur').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const id = e.currentTarget.dataset.id;
+        renderEntityList('liste-fournisseurs', fournisseurs,
+            (f) => `${f.nom} (${f.contact}) <button class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-sm" data-delete-id="${f.id}"><i class="fas fa-trash"></i></button>`,
+            (id) => {
                 if (confirm('Supprimer ce fournisseur ?')) {
                     fournisseurs = fournisseurs.filter(f => f.id !== id);
                     produits.forEach(p => { if (p.fournisseurId === id) p.fournisseurId = null; });
@@ -1633,8 +1619,8 @@
                     updateFournisseurSelects();
                     showToast('Fournisseur supprimé');
                 }
-            });
-        });
+            }
+        );
     }
 
     document.getElementById('btn-add-fournisseur').addEventListener('click', () => {
@@ -1660,15 +1646,11 @@
 
     // ==================== FONCTIONS POUR DETTES ====================
     function remplirFiltresDettes() {
-        const selectClient = document.getElementById('filtre-dette-client');
-        selectClient.innerHTML = '<option value="">Tous les clients</option>';
-        clients.forEach(c => { selectClient.innerHTML += `<option value="${c.id}">${c.nom}</option>`; });
+        populateSelect(document.getElementById('filtre-dette-client'), clients, 'Tous les clients', c => c.nom);
     }
 
     function remplirSelectClients() {
-        const selectClient = document.getElementById('dette-client');
-        selectClient.innerHTML = '<option value="">Choisir un client</option>';
-        clients.forEach(c => { selectClient.innerHTML += `<option value="${c.id}">${c.nom}</option>`; });
+        populateSelect(document.getElementById('dette-client'), clients, 'Choisir un client', c => c.nom);
     }
 
     function afficherDettes() {
@@ -1677,9 +1659,8 @@
         const date = document.getElementById('filtre-dette-date').value;
         let filtered = dettes.filter(d => {
             if (clientId && d.clientId !== clientId) return false;
-            const totalPaye = paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            const reste = d.montantTotal - totalPaye;
-            let statutReel = reste <= 0 ? 'paye' : (totalPaye > 0 ? 'partiel' : 'impaye');
+            const info = getDettePaymentInfo(d);
+            const statutReel = info.reste <= 0 ? 'paye' : (info.totalPaye > 0 ? 'partiel' : 'impaye');
             if (statut && statutReel !== statut) return false;
             if (date && d.dateEcheance !== date) return false;
             return true;
@@ -1689,16 +1670,7 @@
         tbody.innerHTML = '';
         filtered.forEach(d => {
             const client = clients.find(c => c.id === d.clientId);
-            const paiementsDette = paiements.filter(p => p.detteId === d.id);
-            const totalPaye = paiementsDette.reduce((s, p) => s + p.montant, 0);
-            const reste = d.montantTotal - totalPaye;
-            let statutClass = '', statutText = '';
-            if (reste <= 0) { statutClass = 'badge-paye'; statutText = 'Payé'; }
-            else if (totalPaye > 0) { statutClass = 'badge-partiel'; statutText = 'Partiel'; }
-            else { statutClass = 'badge-impaye'; statutText = 'Impayé'; }
-
-            const aujourdhui = new Date().toISOString().split('T')[0];
-            const estEnRetard = d.dateEcheance && d.dateEcheance < aujourdhui && reste > 0;
+            const info = getDettePaymentInfo(d);
 
             const tr = document.createElement('tr');
             tr.className = 'border-b dark:border-gray-700';
@@ -1706,10 +1678,10 @@
                 <td class="p-2">${client ? client.nom : '?'}</td>
                 <td class="p-2">${d.description || '-'}</td>
                 <td class="p-2">${d.montantTotal} FCFA</td>
-                <td class="p-2">${totalPaye} FCFA</td>
-                <td class="p-2">${reste} FCFA</td>
-                <td class="p-2">${d.dateEcheance || '-'} ${estEnRetard ? '<span class="badge-retard ml-1">Retard</span>' : ''}</td>
-                <td class="p-2"><span class="${statutClass}">${statutText}</span></td>
+                <td class="p-2">${info.totalPaye} FCFA</td>
+                <td class="p-2">${info.reste} FCFA</td>
+                <td class="p-2">${d.dateEcheance || '-'} ${info.estEnRetard ? '<span class="badge-status badge-retard ml-1">Retard</span>' : ''}</td>
+                <td class="p-2"><span class="badge-status ${info.statutClass}">${info.statut}</span></td>
                 <td class="p-2">
                     <button class="btn-voir-dette bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs" data-id="${d.id}">Voir</button>
                     <button class="btn-suppr-dette bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs" data-id="${d.id}">Supprimer</button>
@@ -1718,16 +1690,14 @@
             tbody.appendChild(tr);
         });
 
-        const totalDettes = filtered.reduce((acc, d) => acc + d.montantTotal, 0);
-        const totalPayeGlobal = filtered.reduce((acc, d) => {
-            const paye = paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            return acc + paye;
-        }, 0);
+        let totalDettes = 0, totalPayeGlobal = 0, nbRetard = 0;
+        filtered.forEach(d => {
+            const info = getDettePaymentInfo(d);
+            totalDettes += d.montantTotal;
+            totalPayeGlobal += info.totalPaye;
+            if (info.estEnRetard) nbRetard++;
+        });
         const totalReste = totalDettes - totalPayeGlobal;
-        const nbRetard = filtered.filter(d => {
-            const reste = d.montantTotal - paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            return d.dateEcheance && d.dateEcheance < new Date().toISOString().split('T')[0] && reste > 0;
-        }).length;
         document.getElementById('recap-total-dettes').textContent = totalDettes + ' FCFA';
         document.getElementById('recap-total-paye').textContent = totalPayeGlobal + ' FCFA';
         document.getElementById('recap-total-reste').textContent = totalReste + ' FCFA';
@@ -1755,19 +1725,17 @@
         const dette = dettes.find(d => d.id === detteId);
         if (!dette) return;
         const client = clients.find(c => c.id === dette.clientId);
+        const info = getDettePaymentInfo(dette);
         const paiementsDette = paiements.filter(p => p.detteId === detteId).sort((a,b) => new Date(b.date) - new Date(a.date));
-        const totalPaye = paiementsDette.reduce((s, p) => s + p.montant, 0);
-        const reste = dette.montantTotal - totalPaye;
 
         document.getElementById('dette-detail-id').value = detteId;
         document.getElementById('dette-detail-client').textContent = client ? client.nom : '?';
         document.getElementById('dette-detail-description').textContent = dette.description || '-';
         document.getElementById('dette-detail-montant').textContent = dette.montantTotal;
-        document.getElementById('dette-detail-paye').textContent = totalPaye;
-        document.getElementById('dette-detail-reste').textContent = reste;
+        document.getElementById('dette-detail-paye').textContent = info.totalPaye;
+        document.getElementById('dette-detail-reste').textContent = info.reste;
         document.getElementById('dette-detail-echeance').textContent = dette.dateEcheance || '-';
-        let statutTexte = reste <= 0 ? 'Payé' : (totalPaye > 0 ? 'Partiel' : 'Impayé');
-        document.getElementById('dette-detail-statut').textContent = statutTexte;
+        document.getElementById('dette-detail-statut').textContent = info.statut;
 
         const ul = document.getElementById('dette-detail-paiements');
         ul.innerHTML = '';
@@ -1775,7 +1743,7 @@
         else {
             paiementsDette.forEach(p => { ul.innerHTML += `<li class="flex justify-between text-sm py-1"><span>${p.date} : ${p.montant} FCFA</span></li>`; });
         }
-        document.getElementById('modal-dette-detail').classList.remove('hidden');
+        openModal('modal-dette-detail');
     }
 
     function ouvrirEditDette(dette) {
@@ -1786,7 +1754,7 @@
         document.getElementById('dette-edit-description').value = dette.description || '';
         document.getElementById('dette-edit-montant').value = dette.montantTotal;
         document.getElementById('dette-edit-echeance').value = dette.dateEcheance || '';
-        document.getElementById('modal-dette-edit').classList.remove('hidden');
+        openModal('modal-dette-edit');
     }
 </script>
 </body>
