@@ -715,26 +715,38 @@
 
 <script>
     // ==================== DONNÉES ====================
+    function safeParseJSON(key, fallback) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (raw === null) return fallback;
+            return JSON.parse(raw);
+        } catch (e) {
+            console.error(`Données corrompues pour "${key}", réinitialisation.`, e);
+            localStorage.removeItem(key);
+            return fallback;
+        }
+    }
+
     let currentUser = null;
-    let produits = JSON.parse(localStorage.getItem('produits')) || [];
-    let ventes = JSON.parse(localStorage.getItem('ventes')) || [];
-    let employes = JSON.parse(localStorage.getItem('employes')) || [];
-    let fournisseurs = JSON.parse(localStorage.getItem('fournisseurs')) || [];
-    let clients = JSON.parse(localStorage.getItem('clients')) || [];
-    let dettes = JSON.parse(localStorage.getItem('dettes')) || [];
-    let paiements = JSON.parse(localStorage.getItem('paiements')) || [];
-    let apiConfig = JSON.parse(localStorage.getItem('apiConfig')) || {
+    let produits = safeParseJSON('produits', []);
+    let ventes = safeParseJSON('ventes', []);
+    let employes = safeParseJSON('employes', []);
+    let fournisseurs = safeParseJSON('fournisseurs', []);
+    let clients = safeParseJSON('clients', []);
+    let dettes = safeParseJSON('dettes', []);
+    let paiements = safeParseJSON('paiements', []);
+    let apiConfig = safeParseJSON('apiConfig', {
         whatsappToken: '', whatsappPhone: '', webhookUrl: '', webhookSecret: '', paiementKey: ''
-    };
+    });
     let patronCode = localStorage.getItem('patronCode') || '1234';
     let globalAccessCode = localStorage.getItem('globalAccessCode') || '1234';
-    let themeColors = JSON.parse(localStorage.getItem('themeColors')) || {
+    let themeColors = safeParseJSON('themeColors', {
         primary: '#3b82f6',
         secondary: '#10b981',
         accent: '#f59e0b',
         danger: '#ef4444'
-    };
-    let darkMode = localStorage.getItem('darkMode') === 'true'; // stocke si le mode sombre est activé
+    });
+    let darkMode = localStorage.getItem('darkMode') === 'true';
 
     // Appliquer le thème et le mode sombre
     function applyTheme(colors) {
@@ -748,10 +760,14 @@
     function applyDarkMode(isDark) {
         if (isDark) {
             document.body.classList.add('dark-mode');
-            document.getElementById('btn-darkmode').innerHTML = '<i class="fas fa-sun"></i> Mode jour';
         } else {
             document.body.classList.remove('dark-mode');
-            document.getElementById('btn-darkmode').innerHTML = '<i class="fas fa-moon"></i> Mode nuit';
+        }
+        const btnDarkmode = document.getElementById('btn-darkmode');
+        if (btnDarkmode) {
+            btnDarkmode.innerHTML = isDark
+                ? '<i class="fas fa-sun"></i> Mode jour'
+                : '<i class="fas fa-moon"></i> Mode nuit';
         }
     }
 
@@ -797,18 +813,23 @@
 
     function generateId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 9); }
     function saveData() {
-        localStorage.setItem('produits', JSON.stringify(produits));
-        localStorage.setItem('ventes', JSON.stringify(ventes));
-        localStorage.setItem('employes', JSON.stringify(employes));
-        localStorage.setItem('fournisseurs', JSON.stringify(fournisseurs));
-        localStorage.setItem('clients', JSON.stringify(clients));
-        localStorage.setItem('dettes', JSON.stringify(dettes));
-        localStorage.setItem('paiements', JSON.stringify(paiements));
-        localStorage.setItem('apiConfig', JSON.stringify(apiConfig));
-        localStorage.setItem('patronCode', patronCode);
-        localStorage.setItem('globalAccessCode', globalAccessCode);
-        localStorage.setItem('themeColors', JSON.stringify(themeColors));
-        localStorage.setItem('darkMode', darkMode);
+        try {
+            localStorage.setItem('produits', JSON.stringify(produits));
+            localStorage.setItem('ventes', JSON.stringify(ventes));
+            localStorage.setItem('employes', JSON.stringify(employes));
+            localStorage.setItem('fournisseurs', JSON.stringify(fournisseurs));
+            localStorage.setItem('clients', JSON.stringify(clients));
+            localStorage.setItem('dettes', JSON.stringify(dettes));
+            localStorage.setItem('paiements', JSON.stringify(paiements));
+            localStorage.setItem('apiConfig', JSON.stringify(apiConfig));
+            localStorage.setItem('patronCode', patronCode);
+            localStorage.setItem('globalAccessCode', globalAccessCode);
+            localStorage.setItem('themeColors', JSON.stringify(themeColors));
+            localStorage.setItem('darkMode', darkMode);
+        } catch (e) {
+            console.error('Échec de sauvegarde localStorage:', e);
+            showToast('Erreur de sauvegarde – stockage plein ou indisponible', 'error');
+        }
     }
 
     function hashPassword(pwd) { return btoa(pwd); }
@@ -971,14 +992,20 @@
         document.getElementById('btn-changer-global-code').addEventListener('click', () => { document.getElementById('modal-changer-global-code').classList.remove('hidden'); });
         document.getElementById('btn-importer-pdf').addEventListener('click', () => { document.getElementById('modal-import-pdf').classList.remove('hidden'); document.getElementById('import-log').innerHTML = ''; document.getElementById('pdf-file').value = ''; });
         document.getElementById('btn-exporter-donnees').addEventListener('click', () => {
-            const data = { produits, ventes, employes, fournisseurs, clients, dettes, paiements, apiConfig, patronCode, globalAccessCode, themeColors, darkMode };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'phonestock-backup.json';
-            a.click();
-            showToast('Données exportées');
+            try {
+                const data = { produits, ventes, employes, fournisseurs, clients, dettes, paiements, apiConfig, patronCode, globalAccessCode, themeColors, darkMode };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'phonestock-backup.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Données exportées');
+            } catch (e) {
+                console.error('Erreur export:', e);
+                showToast('Échec de l\'export des données', 'error');
+            }
         });
 
         document.getElementById('btn-gerer-dettes').addEventListener('click', () => {
@@ -1094,6 +1121,10 @@
                     image = ev.target.result;
                     sauvegarderProduit(id, nom, codeBarre, prix, quantite, seuil, fournisseurId, image);
                 };
+                reader.onerror = function() {
+                    console.error('Erreur lecture fichier image:', reader.error);
+                    showToast('Impossible de lire l\'image sélectionnée', 'error');
+                };
                 reader.readAsDataURL(fileInput.files[0]);
             } else {
                 if (id) { const ancien = produits.find(p => p.id === id); image = ancien ? ancien.image : null; }
@@ -1106,16 +1137,18 @@
             const quantite = parseInt(document.getElementById('reappro-quantite').value);
             if (!produitId || isNaN(quantite) || quantite <= 0) { showToast('Quantité invalide', 'error'); return; }
             const produit = produits.find(p => p.id === produitId);
-            if (produit) {
-                produit.quantite += quantite;
-                saveData();
-                renderProduitsPatron();
-                verifierAlertes();
-                updatePatronStats();
-                showToast(`Stock de ${produit.nom} augmenté de ${quantite}`);
-                document.getElementById('modal-reappro').classList.add('hidden');
-                document.getElementById('reappro-quantite').value = '';
+            if (!produit) {
+                showToast('Produit introuvable pour le réapprovisionnement', 'error');
+                return;
             }
+            produit.quantite += quantite;
+            saveData();
+            renderProduitsPatron();
+            verifierAlertes();
+            updatePatronStats();
+            showToast(`Stock de ${produit.nom} augmenté de ${quantite}`);
+            document.getElementById('modal-reappro').classList.add('hidden');
+            document.getElementById('reappro-quantite').value = '';
         });
 
         document.getElementById('btn-sauvegarder-code').addEventListener('click', () => {
@@ -1169,7 +1202,12 @@
                 updatePatronStats();
                 document.getElementById('import-log').innerHTML = `<p class="text-green-600">Importé: ${success} produits, ${errors} erreurs.</p>`;
                 showToast(`${success} produits importés`);
-            } catch (e) { console.error(e); document.getElementById('import-log').innerHTML = '<p class="text-red-600">Erreur de lecture.</p>'; }
+            } catch (e) {
+                console.error('Erreur import PDF:', e);
+                const detail = e.message || String(e);
+                document.getElementById('import-log').innerHTML = `<p class="text-red-600">Erreur de lecture : ${detail}</p>`;
+                showToast('Échec de l\'import PDF', 'error');
+            }
         });
 
         document.getElementById('btn-sauvegarder-api').addEventListener('click', () => {
@@ -1437,7 +1475,11 @@
             btn.addEventListener('click', (e) => {
                 const id = e.currentTarget.dataset.id;
                 const produit = produits.find(p => p.id === id);
-                if (produit) ouvrirModalProduit(produit);
+                if (!produit) {
+                    showToast('Produit introuvable', 'error');
+                    return;
+                }
+                ouvrirModalProduit(produit);
             });
         });
 
@@ -1532,7 +1574,13 @@
             inputStream: { name: "Live", type: "LiveStream", target: container, constraints: { width: 640, height: 480, facingMode: "environment" } },
             decoder: { readers: ["ean_reader", "ean_8_reader", "code_128_reader"] }
         }, (err) => {
-            if (err) { console.error(err); showToast('Erreur caméra', 'error'); return; }
+            if (err) {
+                console.error('Erreur initialisation scanner:', err);
+                const detail = err.message || String(err);
+                showToast(`Erreur caméra : ${detail}`, 'error');
+                document.getElementById('modal-scanner').classList.add('hidden');
+                return;
+            }
             Quagga.start();
             scannerActive = true;
         });
