@@ -713,7 +713,11 @@
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
 </div>
 
+<script src="src/logic.js"></script>
 <script>
+    // Core business logic lives in src/logic.js (unit-tested, single source of truth).
+    const PSL = window.PhoneStockLogic;
+
     // ==================== DONNÉES ====================
     let currentUser = null;
     let produits = JSON.parse(localStorage.getItem('produits')) || [];
@@ -795,7 +799,7 @@
     }
     saveData();
 
-    function generateId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 9); }
+    function generateId() { return PSL.generateId(); }
     function saveData() {
         localStorage.setItem('produits', JSON.stringify(produits));
         localStorage.setItem('ventes', JSON.stringify(ventes));
@@ -811,8 +815,8 @@
         localStorage.setItem('darkMode', darkMode);
     }
 
-    function hashPassword(pwd) { return btoa(pwd); }
-    function verifyPassword(pwd, hash) { return btoa(pwd) === hash; }
+    function hashPassword(pwd) { return PSL.hashPassword(pwd); }
+    function verifyPassword(pwd, hash) { return PSL.verifyPassword(pwd, hash); }
     function showToast(message, type = 'success') {
         const container = document.getElementById('toast-container');
         const toast = document.createElement('div');
@@ -824,22 +828,18 @@
 
     function updatePatronStats() {
         document.getElementById('stat-produits').textContent = produits.length;
-        const today = new Date().toDateString();
-        const ventesToday = ventes.filter(v => new Date(v.date).toDateString() === today).length;
+        const ventesToday = PSL.countVentesForDate(ventes, new Date());
         document.getElementById('stat-ventes').textContent = ventesToday;
-        const critique = produits.filter(p => p.seuil && p.quantite <= p.seuil).length;
+        const critique = PSL.getLowStockProduits(produits).length;
         document.getElementById('stat-critique').textContent = critique;
         document.getElementById('stat-employes').textContent = employes.length;
         document.getElementById('stat-fournisseurs').textContent = fournisseurs.length;
-        const totalImpayes = dettes.reduce((acc, d) => {
-            const totalPaye = paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            return acc + (d.montantTotal - totalPaye);
-        }, 0);
+        const totalImpayes = PSL.computeTotalImpayes(dettes, paiements);
         document.getElementById('stat-impayes').textContent = totalImpayes.toFixed(0) + ' FCFA';
     }
 
     function verifierAlertes() {
-        const alertes = produits.filter(p => p.seuil && p.quantite <= p.seuil);
+        const alertes = PSL.getLowStockProduits(produits);
         const alertDiv = document.getElementById('alertes-patron');
         const alertMsg = document.getElementById('alertes-message');
         if (alertes.length > 0) {
@@ -1041,7 +1041,7 @@
         document.getElementById('btn-sauvegarder-global-code').addEventListener('click', () => {
             const nouveau = document.getElementById('nouveau-global-code').value;
             const confirmer = document.getElementById('confirmer-global-code').value;
-            if (!nouveau || nouveau !== confirmer) {
+            if (!PSL.codesMatch(nouveau, confirmer)) {
                 showToast('Les codes ne correspondent pas', 'error');
                 return;
             }
@@ -1057,7 +1057,7 @@
         document.getElementById('btn-scan').addEventListener('click', () => {
             document.getElementById('modal-scanner').classList.remove('hidden');
             startScanner((code) => {
-                const produit = produits.find(p => p.codeBarre === code);
+                const produit = PSL.findProduitByCodeBarre(produits, code);
                 if (produit) {
                     document.getElementById('modal-scanner').classList.add('hidden');
                     ouvrirModalVente(produit);
@@ -1104,10 +1104,10 @@
         document.getElementById('btn-valider-reappro').addEventListener('click', () => {
             const produitId = document.getElementById('reappro-produit').value;
             const quantite = parseInt(document.getElementById('reappro-quantite').value);
-            if (!produitId || isNaN(quantite) || quantite <= 0) { showToast('Quantité invalide', 'error'); return; }
+            if (!produitId || !PSL.isReapproQuantiteValide(quantite)) { showToast('Quantité invalide', 'error'); return; }
             const produit = produits.find(p => p.id === produitId);
             if (produit) {
-                produit.quantite += quantite;
+                PSL.applyReappro(produit, quantite);
                 saveData();
                 renderProduitsPatron();
                 verifierAlertes();
@@ -1121,7 +1121,7 @@
         document.getElementById('btn-sauvegarder-code').addEventListener('click', () => {
             const nouveau = document.getElementById('nouveau-code').value;
             const confirmer = document.getElementById('confirmer-code').value;
-            if (!nouveau || nouveau !== confirmer) { showToast('Les codes ne correspondent pas', 'error'); return; }
+            if (!PSL.codesMatch(nouveau, confirmer)) { showToast('Les codes ne correspondent pas', 'error'); return; }
             patronCode = nouveau;
             saveData();
             showToast('Code patron modifié');
@@ -1143,26 +1143,7 @@
                     const textContent = await page.getTextContent();
                     fullText += textContent.items.map(item => item.str).join(' ') + '\n';
                 }
-                const lines = fullText.split('\n').map(l => l.trim()).filter(l => l);
-                let success = 0, errors = 0;
-                lines.forEach(line => {
-                    const parts = line.split(/\s+/);
-                    if (parts.length < 3) { errors++; return; }
-                    let nom, prix, quantite, seuil = null, codeBarre = null;
-                    if (parts.length === 3) { nom = parts[0]; prix = parseFloat(parts[1]); quantite = parseInt(parts[2]); }
-                    else if (parts.length === 4) { nom = parts[0]; prix = parseFloat(parts[1]); quantite = parseInt(parts[2]); seuil = parseInt(parts[3]) || null; }
-                    else if (parts.length >= 5) {
-                        codeBarre = parts[parts.length-1];
-                        seuil = parseInt(parts[parts.length-2]) || null;
-                        quantite = parseInt(parts[parts.length-3]);
-                        prix = parseFloat(parts[parts.length-4]);
-                        nom = parts.slice(0, parts.length-4).join(' ');
-                    }
-                    if (isNaN(prix) || isNaN(quantite) || prix <= 0 || quantite < 0) { errors++; return; }
-                    if (produits.find(p => p.nom === nom || (codeBarre && p.codeBarre === codeBarre))) { errors++; return; }
-                    produits.push({ id: generateId(), nom, codeBarre, prix, quantite, seuil, fournisseurId: null, image: null });
-                    success++;
-                });
+                const { success, errors } = PSL.importProduitsFromText(fullText, produits);
                 saveData();
                 renderProduitsPatron();
                 verifierAlertes();
@@ -1195,7 +1176,7 @@
             const description = document.getElementById('dette-produit-description').value.trim();
             const montantTotal = parseFloat(document.getElementById('dette-montant').value);
             const dateEcheance = document.getElementById('dette-echeance').value;
-            if (!clientId || !description || isNaN(montantTotal) || montantTotal <= 0) {
+            if (!PSL.validateDette({ clientId, description, montantTotal })) {
                 showToast('Veuillez remplir tous les champs correctement', 'error');
                 return;
             }
@@ -1263,8 +1244,10 @@
             if (!dette) return;
             const montant = parseFloat(document.getElementById('dette-detail-paiement-montant').value);
             const date = document.getElementById('dette-detail-paiement-date').value;
-            if (isNaN(montant) || montant <= 0) { showToast('Montant invalide', 'error'); return; }
-            if (!date) { showToast('Date requise', 'error'); return; }
+            if (!PSL.validatePaiement(montant, date)) {
+                showToast(isNaN(montant) || montant <= 0 ? 'Montant invalide' : 'Date requise', 'error');
+                return;
+            }
             paiements.push({ id: generateId(), detteId: detteId, montant: montant, date: date });
             saveData();
             ouvrirDetailDette(detteId);
@@ -1282,7 +1265,7 @@
             const description = document.getElementById('dette-edit-description').value.trim();
             const montantTotal = parseFloat(document.getElementById('dette-edit-montant').value);
             const dateEcheance = document.getElementById('dette-edit-echeance').value;
-            if (!clientId || !description || isNaN(montantTotal) || montantTotal <= 0) { showToast('Veuillez remplir tous les champs', 'error'); return; }
+            if (!PSL.validateDette({ clientId, description, montantTotal })) { showToast('Veuillez remplir tous les champs', 'error'); return; }
             dette.clientId = clientId;
             dette.description = description;
             dette.montantTotal = montantTotal;
@@ -1302,22 +1285,12 @@
         document.getElementById('btn-confirmer-vente').addEventListener('click', () => {
             if (!produitEnVente) return;
             const quantite = parseInt(document.getElementById('vente-quantite').value);
-            if (isNaN(quantite) || quantite <= 0 || quantite > produitEnVente.quantite) {
+            if (!PSL.isVenteQuantiteValide(produitEnVente, quantite)) {
                 showToast('Quantité invalide', 'error');
                 return;
             }
-            const vente = {
-                id: generateId(),
-                produitId: produitEnVente.id,
-                produitNom: produitEnVente.nom,
-                employeId: currentUser.id,
-                employeNom: currentUser.username,
-                quantite,
-                prixUnitaire: produitEnVente.prix,
-                date: new Date().toISOString()
-            };
+            const vente = PSL.recordVente(produitEnVente, currentUser, quantite);
             ventes.push(vente);
-            produitEnVente.quantite -= quantite;
             saveData();
             document.getElementById('modal-vente-quantite').classList.add('hidden');
             if (currentUser.role === 'employe') {
@@ -1355,11 +1328,11 @@
 
     function renderProduitsEmploye() {
         const search = document.getElementById('search-produit').value.toLowerCase();
-        const filtered = produits.filter(p => p.nom.toLowerCase().includes(search));
+        const filtered = PSL.filterProduits(produits, search);
         const container = document.getElementById('produits-list');
         container.innerHTML = '';
         filtered.forEach(p => {
-            const estAlerte = p.seuil && p.quantite <= p.seuil;
+            const estAlerte = PSL.isLowStock(p);
             const card = document.createElement('div');
             card.className = `product-card bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden ${estAlerte ? 'produit-alerte' : ''}`;
             const imgHtml = p.image ? `<img src="${p.image}" alt="${p.nom}" class="h-40 w-full object-cover">` : '<div class="h-40 bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 flex items-center justify-center"><i class="fas fa-image text-gray-400 text-4xl"></i></div>';
@@ -1404,12 +1377,12 @@
 
     function renderProduitsPatron() {
         const search = document.getElementById('search-produit-patron')?.value.toLowerCase() || '';
-        const filtered = produits.filter(p => p.nom.toLowerCase().includes(search));
+        const filtered = PSL.filterProduits(produits, search);
         const tbody = document.getElementById('produits-patron-tbody');
         if (!tbody) return;
         tbody.innerHTML = '';
         filtered.forEach(p => {
-            const estAlerte = p.seuil && p.quantite <= p.seuil;
+            const estAlerte = PSL.isLowStock(p);
             const fournisseur = fournisseurs.find(f => f.id === p.fournisseurId);
             const tr = document.createElement('tr');
             tr.className = estAlerte ? 'produit-alerte' : '';
@@ -1466,7 +1439,7 @@
             const d = new Date(); d.setDate(d.getDate() - i);
             const dateStr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
             dates.push(dateStr);
-            const total = ventes.filter(v => new Date(v.date).toDateString() === d.toDateString()).reduce((acc, v) => acc + (v.prixUnitaire * v.quantite), 0);
+            const total = PSL.computeDayRevenue(ventes, d);
             ventesParJour.push(total);
         }
         ventesChart = new Chart(ctx, {
@@ -1487,7 +1460,7 @@
     function updateReapproSelect(searchTerm) {
         const select = document.getElementById('reappro-produit');
         if (!select) return;
-        const filtered = produits.filter(p => p.nom.toLowerCase().includes(searchTerm.toLowerCase()));
+        const filtered = PSL.filterProduits(produits, searchTerm);
         select.innerHTML = '';
         filtered.forEach(p => {
             select.innerHTML += `<option value="${p.id}">${p.nom} (stock: ${p.quantite})</option>`;
@@ -1511,10 +1484,7 @@
     }
 
     function sauvegarderProduit(id, nom, codeBarre, prix, quantite, seuil, fournisseurId, image) {
-        if (id) {
-            const index = produits.findIndex(p => p.id === id);
-            if (index !== -1) { produits[index] = { ...produits[index], nom, codeBarre, prix, quantite, seuil, fournisseurId, image }; }
-        } else { produits.push({ id: generateId(), nom, codeBarre, prix, quantite, seuil, fournisseurId, image }); }
+        PSL.upsertProduit(produits, { id, nom, codeBarre, prix, quantite, seuil, fournisseurId, image });
         saveData();
         modalProduit.classList.add('hidden');
         renderProduitsPatron();
@@ -1562,16 +1532,13 @@
     function afficherVentes() {
         const date = document.getElementById('filtre-date').value;
         const employeId = document.getElementById('filtre-employe').value;
-        let filtered = ventes;
-        if (date) { const d = new Date(date); filtered = filtered.filter(v => new Date(v.date).toDateString() === d.toDateString()); }
-        if (employeId) filtered = filtered.filter(v => v.employeId === employeId);
+        const filtered = PSL.filterVentes(ventes, { date, employeId });
         const tbody = document.getElementById('table-ventes');
         tbody.innerHTML = '';
-        let total = 0;
         filtered.forEach(v => {
-            total += v.prixUnitaire * v.quantite;
             tbody.innerHTML += `<tr class="border-b dark:border-gray-700"><td class="p-2">${new Date(v.date).toLocaleDateString()}</td><td class="p-2">${v.produitNom}</td><td class="p-2">${v.quantite}</td><td class="p-2">${(v.prixUnitaire * v.quantite).toFixed(0)} FCFA</td><td class="p-2">${v.employeNom}</td></tr>`;
         });
+        const total = PSL.computeVentesTotal(filtered);
         document.getElementById('total-ventes').textContent = `Total : ${total.toFixed(0)} FCFA`;
     }
 
@@ -1675,30 +1642,20 @@
         const clientId = document.getElementById('filtre-dette-client').value;
         const statut = document.getElementById('filtre-dette-statut').value;
         const date = document.getElementById('filtre-dette-date').value;
-        let filtered = dettes.filter(d => {
-            if (clientId && d.clientId !== clientId) return false;
-            const totalPaye = paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            const reste = d.montantTotal - totalPaye;
-            let statutReel = reste <= 0 ? 'paye' : (totalPaye > 0 ? 'partiel' : 'impaye');
-            if (statut && statutReel !== statut) return false;
-            if (date && d.dateEcheance !== date) return false;
-            return true;
-        });
+        const filtered = PSL.filterDettes(dettes, paiements, { clientId, statut, date });
 
         const tbody = document.getElementById('table-dettes');
         tbody.innerHTML = '';
         filtered.forEach(d => {
             const client = clients.find(c => c.id === d.clientId);
-            const paiementsDette = paiements.filter(p => p.detteId === d.id);
-            const totalPaye = paiementsDette.reduce((s, p) => s + p.montant, 0);
-            const reste = d.montantTotal - totalPaye;
+            const { totalPaye, reste, statut: statutReel } = PSL.detteInfo(d, paiements);
             let statutClass = '', statutText = '';
-            if (reste <= 0) { statutClass = 'badge-paye'; statutText = 'Payé'; }
-            else if (totalPaye > 0) { statutClass = 'badge-partiel'; statutText = 'Partiel'; }
+            if (statutReel === 'paye') { statutClass = 'badge-paye'; statutText = 'Payé'; }
+            else if (statutReel === 'partiel') { statutClass = 'badge-partiel'; statutText = 'Partiel'; }
             else { statutClass = 'badge-impaye'; statutText = 'Impayé'; }
 
             const aujourdhui = new Date().toISOString().split('T')[0];
-            const estEnRetard = d.dateEcheance && d.dateEcheance < aujourdhui && reste > 0;
+            const estEnRetard = PSL.isDetteEnRetard(d, paiements, aujourdhui);
 
             const tr = document.createElement('tr');
             tr.className = 'border-b dark:border-gray-700';
@@ -1718,20 +1675,12 @@
             tbody.appendChild(tr);
         });
 
-        const totalDettes = filtered.reduce((acc, d) => acc + d.montantTotal, 0);
-        const totalPayeGlobal = filtered.reduce((acc, d) => {
-            const paye = paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            return acc + paye;
-        }, 0);
-        const totalReste = totalDettes - totalPayeGlobal;
-        const nbRetard = filtered.filter(d => {
-            const reste = d.montantTotal - paiements.filter(p => p.detteId === d.id).reduce((s, p) => s + p.montant, 0);
-            return d.dateEcheance && d.dateEcheance < new Date().toISOString().split('T')[0] && reste > 0;
-        }).length;
-        document.getElementById('recap-total-dettes').textContent = totalDettes + ' FCFA';
-        document.getElementById('recap-total-paye').textContent = totalPayeGlobal + ' FCFA';
-        document.getElementById('recap-total-reste').textContent = totalReste + ' FCFA';
-        document.getElementById('recap-nb-retard').textContent = nbRetard;
+        const today = new Date().toISOString().split('T')[0];
+        const recap = PSL.computeDettesSummary(filtered, paiements, today);
+        document.getElementById('recap-total-dettes').textContent = recap.totalDettes + ' FCFA';
+        document.getElementById('recap-total-paye').textContent = recap.totalPaye + ' FCFA';
+        document.getElementById('recap-total-reste').textContent = recap.totalReste + ' FCFA';
+        document.getElementById('recap-nb-retard').textContent = recap.nbRetard;
 
         document.querySelectorAll('.btn-voir-dette').forEach(btn => {
             btn.addEventListener('click', (e) => { const id = e.currentTarget.dataset.id; ouvrirDetailDette(id); });
@@ -1756,8 +1705,7 @@
         if (!dette) return;
         const client = clients.find(c => c.id === dette.clientId);
         const paiementsDette = paiements.filter(p => p.detteId === detteId).sort((a,b) => new Date(b.date) - new Date(a.date));
-        const totalPaye = paiementsDette.reduce((s, p) => s + p.montant, 0);
-        const reste = dette.montantTotal - totalPaye;
+        const { totalPaye, reste } = PSL.detteInfo(dette, paiements);
 
         document.getElementById('dette-detail-id').value = detteId;
         document.getElementById('dette-detail-client').textContent = client ? client.nom : '?';
